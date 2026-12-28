@@ -211,7 +211,7 @@ class Board:
 
         if self.squares[row + forward][col] is None:
             moves[(row + forward, col)] = None
-            if self.squares[row + 2 * forward][col] is None and row == start_row:
+            if row == start_row and self.squares[row + 2 * forward][col] is None:
                 moves[(row + 2 * forward, col)] = None
 
         for target_col in (col + 1, col - 1):
