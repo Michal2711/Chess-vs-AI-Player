@@ -58,13 +58,12 @@ class Game:
     def _update_status(self) -> None:
         """Detect check and checkmate after a move by the current player."""
         self.check = self.board.update_check(self.turn)
-        if not self.check:
-            return
         self.checkmate = self.board.is_checkmate(self.turn)
         if self.checkmate:
             self.result = f"{self.turn.value.capitalize()} won"
-            print("Checkmate")
-        else:
+        elif self.board.is_stalemate(self.turn):
+            self.result = "Draw by stalemate"
+        elif self.check:
             print("Check")
 
     def _change_turn(self) -> None:

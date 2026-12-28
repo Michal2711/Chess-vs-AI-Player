@@ -11,22 +11,34 @@ from .constants import Color
 
 SearchResult = tuple[float, Board | None]
 
+MATE_SCORE: float = 10_000
+
+def _final_score(board: Board, side: Color) -> float:
+    """Score a position in which `side` has no legal move."""
+    if not board.gives_check(side.opponent):
+        return 0.0
+    return -MATE_SCORE if side is Color.WHITE else MATE_SCORE
+
 
 def minimax(board: Board, depth: int, side: Color) -> SearchResult:
     """Return the best score and the board after the best move for `side`."""
     if depth == 0:
         return board.evaluate(side), board
 
+    successors = board.successors(side)
+    if not successors:
+        return _final_score(board, side), board
+
     best_board = None
     if side is Color.WHITE:
         best_score = -math.inf
-        for successor in board.successors(side):
+        for successor in successors:
             score, _ = minimax(successor, depth - 1, side.opponent)
             if score >= best_score:
                 best_score, best_board = score, successor
     else:
         best_score = math.inf
-        for successor in board.successors(side):
+        for successor in successors:
             score, _ = minimax(successor, depth - 1, side.opponent)
             if score <= best_score:
                 best_score, best_board = score, successor
@@ -44,9 +56,13 @@ def alphabeta(
     if depth == 0:
         return board.evaluate(side), board
 
+    successors = board.successors(side)
+    if not successors:
+        return _final_score(board, side), board
+
     best_board = None
     if side is Color.WHITE:
-        for successor in board.successors(side):
+        for successor in successors:
             score, _ = alphabeta(successor, depth - 1, side.opponent, alpha, beta)
             if score > alpha:
                 alpha, best_board = score, successor
@@ -54,7 +70,7 @@ def alphabeta(
                 break
         return alpha, best_board
 
-    for successor in board.successors(side):
+    for successor in successors:
         score, _ = alphabeta(successor, depth - 1, side.opponent, alpha, beta)
         if score < beta:
             beta, best_board = score, successor

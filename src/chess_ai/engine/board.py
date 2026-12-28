@@ -134,7 +134,7 @@ class Board:
         return any(
             captured is not None and captured.kind is PieceType.KING
             for piece in self.get_pieces(color)
-            for captured in self.get_valid_moves(piece).values()
+            for captured in self._pseudo_legal_moves(piece).values()
         )
 
     def update_check(self, color: Color) -> bool:
@@ -142,11 +142,16 @@ class Board:
         self.check = self.gives_check(color)
         return self.check
 
+    def has_legal_move(self, color: Color) -> bool:
+        return any(self.get_valid_moves(piece) for piece in self.get_pieces(color))
+
     def is_checkmate(self, color: Color) -> bool:
-        """Return True if no reply by the opponent stops the attack of `color`."""
-        return all(
-            board.gives_check(color) for board in self.successors(color.opponent)
-        )
+        """Return True if `color` has checkmated the opponent."""
+        return self.gives_check(color) and not self.has_legal_move(color.opponent)
+
+    def is_stalemate(self, color: Color) -> bool:
+        """Return True if the opponent of `color` has no move but is not in check."""
+        return not self.gives_check(color) and not self.has_legal_move(color.opponent)
 
     def evaluate(self, turn: Color) -> float:
         """Score the position; positive values favor White."""
@@ -158,6 +163,39 @@ class Board:
     # --- Move generation ---
 
     def get_valid_moves(self, piece: Piece) -> Moves:
+        """Return the legal moves of a piece."""
+        moves = self._pseudo_legal_moves(piece)
+        if piece.kind is PieceType.KING:
+            moves.update(self._castling_moves(piece))
+        return {
+            square: captured
+            for square, captured in moves.items()
+            if self._is_king_safe_after(piece, square, captured)
+        }
+
+    def _is_king_safe_after(
+        self, piece: Piece, square: Square, captured: Piece | None
+    ) -> bool:
+        """Try a move, check whether the own king is attacked, then undo it."""
+        old_row, old_col = piece.row, piece.col
+        row, col = square
+        if captured is not None:
+            self.remove(captured)
+        self.squares[old_row][old_col] = None
+        self.squares[row][col] = piece
+        piece.move(row, col)
+
+        is_safe = not self.gives_check(piece.color.opponent)
+
+        self.squares[row][col] = None
+        self.squares[old_row][old_col] = piece
+        piece.move(old_row, old_col)
+        if captured is not None:
+            self.squares[captured.row][captured.col] = captured
+        return is_safe
+
+    def _pseudo_legal_moves(self, piece: Piece) -> Moves:
+        """Return moves without checking the safety of the own king."""
         match piece.kind:
             case PieceType.PAWN:
                 return self._pawn_moves(piece)
@@ -235,7 +273,6 @@ class Board:
         for d_row, d_col in DIAGONAL:
             if self._is_on_board(row + d_row, col + d_col):
                 moves.update(self._step(piece, row + d_row, col + d_col))
-        moves.update(self._castling_moves(piece))
         return moves
 
     def _castling_moves(self, king: Piece) -> Moves:
