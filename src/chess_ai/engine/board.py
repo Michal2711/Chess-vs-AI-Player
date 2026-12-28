@@ -230,7 +230,7 @@ class Board:
             moves.update(self._step(piece, row + 1, col))
         if col + 1 < COLS:
             moves.update(self._step(piece, row, col + 1))
-        if col - 1 != 0:
+        if col - 1 >= 0:
             moves.update(self._step(piece, row, col - 1))
         for d_row, d_col in DIAGONAL:
             if self._is_on_board(row + d_row, col + d_col):
