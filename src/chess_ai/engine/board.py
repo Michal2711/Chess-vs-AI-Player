@@ -22,7 +22,14 @@ BACK_RANK: tuple[PieceType, ...] = (
 STRAIGHT: tuple[Square, ...] = ((-1, 0), (1, 0), (0, -1), (0, 1))
 DIAGONAL: tuple[Square, ...] = ((-1, 1), (1, 1), (-1, -1), (1, -1))
 KNIGHT_JUMPS: tuple[Square, ...] = (
-    (-2, 1), (-1, 2), (1, 2), (2, 1), (2, -1), (1, -2), (-1, -2), (-2, -1),
+    (-2, 1),
+    (-1, 2),
+    (1, 2),
+    (2, 1),
+    (2, -1),
+    (1, -2),
+    (-1, -2),
+    (-2, -1),
 )
 
 PROMOTION_CHOICES: tuple[PieceType, ...] = (
