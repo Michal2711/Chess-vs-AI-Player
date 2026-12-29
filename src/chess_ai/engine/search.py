@@ -13,6 +13,7 @@ SearchResult = tuple[float, Board | None]
 
 MATE_SCORE: float = 10_000
 
+
 def _final_score(board: Board, side: Color) -> float:
     """Score a position in which `side` has no legal move."""
     if not board.gives_check(side.opponent):

@@ -46,8 +46,5 @@ python -m pytest
 
 ## Known limitations
 
-- Moves that leave the player's own king in check are not rejected.
-- En passant and stalemate are not implemented.
-- Castling out of, or through, check is allowed.
-- Checkmate delivered by the computer is not detected.
+- Draws by repetition, the fifty-move rule and insufficient material are not detected.
 - The computer scores positions without check at random.

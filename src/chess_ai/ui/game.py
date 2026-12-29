@@ -12,6 +12,7 @@ PROMOTION_KEYS: dict[int, PieceType] = {
     pygame.K_n: PieceType.KNIGHT,
 }
 
+
 class Game:
     """Current game state: turn, selected piece and result."""
 
