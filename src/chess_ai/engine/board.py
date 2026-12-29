@@ -27,10 +27,12 @@ KNIGHT_JUMPS: tuple[Square, ...] = (
     (-2, 1), (-1, 2), (1, 2), (2, 1), (2, -1), (1, -2), (-1, -2), (-2, -1),
 )
 
-PROMOTION_CHOICES: dict[str, PieceType] = {
-    kind.value: kind
-    for kind in (PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT)
-}
+PROMOTION_CHOICES: tuple[PieceType, ...] = (
+    PieceType.QUEEN,
+    PieceType.ROOK,
+    PieceType.BISHOP,
+    PieceType.KNIGHT,
+)
 
 
 class Board:
@@ -70,7 +72,17 @@ class Board:
 
     # --- Making moves ---
 
-    def move(self, piece: Piece, row: int, col: int) -> None:
+    @staticmethod
+    def is_promotion(piece: Piece, row: int) -> bool:
+        return piece.kind is PieceType.PAWN and row in (0, ROWS - 1)
+
+    def move(
+        self,
+        piece: Piece,
+        row: int,
+        col: int,
+        promotion: PieceType = PieceType.QUEEN,
+    ) -> None:
         """Move a piece, handling the castling rook and pawn promotion.
 
         A captured piece must be removed with `remove` first.
@@ -83,8 +95,8 @@ class Board:
             self._move_castling_rook(row, col)
         piece.move(row, col)
 
-        if piece.kind is PieceType.PAWN and row in (0, ROWS - 1):
-            piece.kind = self._ask_for_promotion()
+        if self.is_promotion(piece, row):
+            piece.kind = promotion
 
     def remove(self, piece: Piece) -> None:
         self.squares[piece.row][piece.col] = None
@@ -94,11 +106,14 @@ class Board:
         boards = []
         for piece in self.get_pieces(color):
             for (row, col), captured in self.get_valid_moves(piece).items():
-                board = deepcopy(self)
-                if captured is not None:
-                    board.remove(captured)
-                board.move(board.get_piece(piece.row, piece.col), row, col)
-                boards.append(board)
+                is_promotion = self.is_promotion(piece, row)
+                kinds = PROMOTION_CHOICES if is_promotion else PROMOTION_CHOICES[:1]
+                for kind in kinds:
+                    board = deepcopy(self)
+                    if captured is not None:
+                        board.remove(captured)
+                    board.move(board.get_piece(piece.row, piece.col), row, col, kind)
+                    boards.append(board)
         return boards
 
     def _holds(self, row: int, col: int, color: Color, kind: PieceType) -> bool:
@@ -124,14 +139,6 @@ class Board:
         self.squares[row][old_col] = None
         self.squares[row][new_col] = rook
         rook.move(row, new_col)
-
-    @staticmethod
-    def _ask_for_promotion() -> PieceType:
-        options = "/".join(PROMOTION_CHOICES)
-        while True:
-            choice = input(f"Promote pawn to ({options}): ").strip().lower()
-            if choice in PROMOTION_CHOICES:
-                return PROMOTION_CHOICES[choice]
 
     # --- Check, checkmate and evaluation ---
 

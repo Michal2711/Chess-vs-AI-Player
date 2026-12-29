@@ -1,10 +1,16 @@
 import pygame
 
 from ..engine.board import Board, Moves
-from ..engine.constants import Color
+from ..engine.constants import Color, PieceType
 from ..engine.piece import Piece
 from .renderer import Renderer
 
+PROMOTION_KEYS: dict[int, PieceType] = {
+    pygame.K_q: PieceType.QUEEN,
+    pygame.K_r: PieceType.ROOK,
+    pygame.K_b: PieceType.BISHOP,
+    pygame.K_n: PieceType.KNIGHT,
+}
 
 class Game:
     """Current game state: turn, selected piece and result."""
@@ -50,10 +56,26 @@ class Game:
         captured = self.valid_moves[(row, col)]
         if captured is not None:
             self.board.remove(captured)
-        self.board.move(self.selected, row, col)
+        promotion = PieceType.QUEEN
+        if self.board.is_promotion(self.selected, row):
+            promotion = self._ask_for_promotion()
+        self.board.move(self.selected, row, col, promotion)
         self._update_status()
         self._change_turn()
         return True
+
+    @staticmethod
+    def _ask_for_promotion() -> PieceType:
+        """Wait until the player presses Q, R, B or N."""
+        pygame.display.set_caption("Promote pawn: Q, R, B or N")
+        while True:
+            event = pygame.event.wait()
+            if event.type == pygame.QUIT:
+                pygame.event.post(event)
+                return PieceType.QUEEN
+            if event.type == pygame.KEYDOWN and event.key in PROMOTION_KEYS:
+                pygame.display.set_caption("Chess")
+                return PROMOTION_KEYS[event.key]
 
     def _update_status(self) -> None:
         """Detect check and checkmate after a move by the current player."""
