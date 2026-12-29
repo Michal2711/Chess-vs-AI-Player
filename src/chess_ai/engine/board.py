@@ -188,11 +188,43 @@ class Board:
 
     def gives_check(self, color: Color) -> bool:
         """Return True if `color` attacks the opposing king."""
-        return any(
-            captured is not None and captured.kind is PieceType.KING
-            for piece in self.get_pieces(color)
-            for captured in self._pseudo_legal_moves(piece).values()
+        for king in self.get_pieces(color.opponent):
+            if king.kind is PieceType.KING:
+                return self._is_attacked(king.row, king.col, color)
+        return False
+
+    def _is_attacked(self, row: int, col: int, color: Color) -> bool:
+        """Look from a square outwards for a piece of `color` attacking it."""
+        for kind, directions in (
+            (PieceType.ROOK, STRAIGHT),
+            (PieceType.BISHOP, DIAGONAL),
+        ):
+            for d_row, d_col in directions:
+                piece = self._first_piece(row, col, d_row, d_col)
+                if piece is not None and piece.color is color:
+                    if piece.kind in (kind, PieceType.QUEEN):
+                        return True
+
+        pawn_row = row + 1 if color is Color.WHITE else row - 1
+        near = (
+            (PieceType.PAWN, ((pawn_row, col - 1), (pawn_row, col + 1))),
+            (PieceType.KNIGHT, ((row + r, col + c) for r, c in KNIGHT_JUMPS)),
+            (PieceType.KING, ((row + r, col + c) for r, c in STRAIGHT + DIAGONAL)),
         )
+        return any(
+            self._is_on_board(r, c) and self._holds(r, c, color, kind)
+            for kind, squares in near
+            for r, c in squares
+        )
+
+    def _first_piece(self, row: int, col: int, d_row: int, d_col: int) -> Piece | None:
+        """Return the first piece met when moving in one direction."""
+        row, col = row + d_row, col + d_col
+        while self._is_on_board(row, col):
+            if self.squares[row][col] is not None:
+                return self.squares[row][col]
+            row, col = row + d_row, col + d_col
+        return None
 
     def has_legal_move(self, color: Color) -> bool:
         return any(self.get_valid_moves(piece) for piece in self.get_pieces(color))
