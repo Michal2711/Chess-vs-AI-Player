@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import random
 from copy import deepcopy
 
 from .constants import COLS, ROWS, Color, PieceType
@@ -36,7 +35,7 @@ PROMOTION_CHOICES: tuple[PieceType, ...] = (
 
 
 class Board:
-    """Piece placement, move generation and position evaluation.
+    """Piece placement and move generation.
 
     Row 0 is Black's back rank and row 7 is White's.
     """
@@ -48,7 +47,6 @@ class Board:
         self.black_queenside_castling = True
         self.black_kingside_castling = True
         self.en_passant_target: Square | None = None
-        self.check = False
 
     @staticmethod
     def _starting_position() -> list[list[Piece | None]]:
@@ -144,7 +142,7 @@ class Board:
         self.squares[row][new_col] = rook
         rook.move(row, new_col)
 
-    # --- Check, checkmate and evaluation ---
+    # --- Check, checkmate and stalemate ---
 
     def gives_check(self, color: Color) -> bool:
         """Return True if `color` attacks the opposing king."""
@@ -153,11 +151,6 @@ class Board:
             for piece in self.get_pieces(color)
             for captured in self._pseudo_legal_moves(piece).values()
         )
-
-    def update_check(self, color: Color) -> bool:
-        """Store and return whether `color` gives check."""
-        self.check = self.gives_check(color)
-        return self.check
 
     def has_legal_move(self, color: Color) -> bool:
         return any(self.get_valid_moves(piece) for piece in self.get_pieces(color))
@@ -169,13 +162,6 @@ class Board:
     def is_stalemate(self, color: Color) -> bool:
         """Return True if the opponent of `color` has no move but is not in check."""
         return not self.gives_check(color) and not self.has_legal_move(color.opponent)
-
-    def evaluate(self, turn: Color) -> float:
-        """Score the position; positive values favor White."""
-        if self.check:
-            score = 9999 if self.is_checkmate(turn) else 300
-            return score if turn is Color.WHITE else -score
-        return random.random()
 
     # --- Move generation ---
 

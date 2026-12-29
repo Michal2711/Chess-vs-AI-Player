@@ -8,10 +8,11 @@ from typing import Callable
 
 from .board import Board
 from .constants import Color
+from .evaluation import evaluate
 
 SearchResult = tuple[float, Board | None]
 
-MATE_SCORE: float = 10_000
+MATE_SCORE: float = 1_000_000
 
 
 def _final_score(board: Board, side: Color) -> float:
@@ -24,7 +25,7 @@ def _final_score(board: Board, side: Color) -> float:
 def minimax(board: Board, depth: int, side: Color) -> SearchResult:
     """Return the best score and the board after the best move for `side`."""
     if depth == 0:
-        return board.evaluate(side), board
+        return evaluate(board), board
 
     successors = board.successors(side)
     if not successors:
@@ -55,7 +56,7 @@ def alphabeta(
 ) -> SearchResult:
     """Return the same score as `minimax`, skipping branches that cannot matter."""
     if depth == 0:
-        return board.evaluate(side), board
+        return evaluate(board), board
 
     successors = board.successors(side)
     if not successors:

@@ -81,7 +81,7 @@ class Game:
 
     def _update_status(self) -> None:
         """Detect check and checkmate after a move by the current player."""
-        self.check = self.board.update_check(self.turn)
+        self.check = self.board.gives_check(self.turn)
         self.checkmate = self.board.is_checkmate(self.turn)
         if self.checkmate:
             self.result = f"{self.turn.value.capitalize()} won"
