@@ -1,70 +1,59 @@
+from __future__ import annotations
+
 import argparse
+import sys
 
-import pygame
-
-from .engine.constants import Color
 from .engine.search import ALGORITHMS
-from .ui.constants import FPS, HEIGHT, SQUARE_SIZE, WIDTH
-from .ui.game import Game
+from .ui.app import App
+from .ui.match import VIEWS, Settings
 
-DEFAULT_DEPTH: int = 3
-RESULT_DELAY_MS: int = 5000
+DEFAULTS: Settings = Settings()
+# How often Python lets the window interrupt the search. The default is 5 ms.
+SWITCH_INTERVAL: float = 0.001
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(prog="chess_ai", description="Play chess.")
+    parser = argparse.ArgumentParser(
+        prog="chess_ai",
+        description="Play chess. Without --view the game starts with a menu.",
+    )
     parser.add_argument(
-        "--vs-AI",
-        dest="vs_ai",
+        "--view", choices=VIEWS, help="start a game right away with this board"
+    )
+    parser.add_argument(
+        "--two-players",
         action="store_true",
-        help="play White against the computer (default: two players)",
+        help="play against another person instead of the computer",
     )
     parser.add_argument(
         "--algorithm",
         choices=ALGORITHMS,
-        default="alphabeta",
+        default=DEFAULTS.algorithm,
         help="search algorithm used by the computer (default: %(default)s)",
     )
     parser.add_argument(
         "--depth",
         type=int,
         choices=range(1, 6),
-        default=DEFAULT_DEPTH,
+        default=DEFAULTS.depth,
         help="number of half-moves the computer looks ahead (default: %(default)s)",
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.view == "search" and args.two_players:
+        parser.error("the search view needs the computer opponent")
+    return args
 
 
 def main() -> None:
     args = parse_args()
-    search = ALGORITHMS[args.algorithm]
-
-    window = pygame.display.set_mode((WIDTH, HEIGHT))
-    pygame.display.set_caption("Chess")
-    clock = pygame.time.Clock()
-    game = Game(window)
-
-    running = True
-    while running:
-        clock.tick(FPS)
-
-        if args.vs_ai and game.turn is Color.BLACK:
-            _, move = search(game.board, args.depth, Color.BLACK)
-            game.ai_move(move)
-
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                running = False
-            elif event.type == pygame.MOUSEBUTTONDOWN:
-                x, y = event.pos
-                game.select(y // SQUARE_SIZE, x // SQUARE_SIZE)
-
-        game.update()
-        if game.result is not None:
-            print(game.result)
-            pygame.time.delay(RESULT_DELAY_MS)
-            running = False
-    pygame.quit()
+    settings = Settings(
+        view=args.view or DEFAULTS.view,
+        vs_computer=not args.two_players,
+        depth=args.depth,
+        algorithm=args.algorithm,
+    )
+    sys.setswitchinterval(SWITCH_INTERVAL)
+    App(settings, skip_menu=args.view is not None).run()
 
 
 if __name__ == "__main__":

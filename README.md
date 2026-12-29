@@ -1,11 +1,19 @@
 # Chess vs AI Player
 
-A chess game written in Python with pygame. Play against another person or a computer opponent built from scratch with minimax and alpha-beta pruning.
+A chess game written in Python. Play against another person or a computer opponent built from scratch with minimax and alpha-beta pruning, on a flat board, on a 3D board, or while watching the algorithm search.
 
-![Chess board with the legal squares of a selected bishop](docs/screenshot.png)
+![The search view: squares rise with the number of positions evaluated after a move to them](docs/search.png)
+
+| 2D with engine statistics | 3D board you can turn |
+|---|---|
+| ![Flat board with the search statistics next to it](docs/board-2d.png) | ![3D board with the legal squares of a selected bishop](docs/board-3d.png) |
 
 ## Features
 
+- Three views that can be switched during a game: 2D, 3D and the algorithm
+- Search visualization: the more positions the engine evaluates after a move to a square, the higher that square rises
+- Engine statistics: evaluated positions, time, score and the work spent on every move
+- 3D board rendered with custom shaders, shadows and piece models generated in code
 - Legal move generation, including castling, en passant and promotion
 - Checkmate and stalemate detection
 - Computer opponent with adjustable search depth
@@ -13,7 +21,7 @@ A chess game written in Python with pygame. Play against another person or a com
 
 ## Installation
 
-Requires Python 3.10 or newer.
+Requires Python 3.10 or newer. The 3D views also need a graphics driver with OpenGL 3.3. Without it the game runs in 2D.
 
 ```bash
 git clone https://github.com/Michal2711/Chess-vs-AI-Player.git
@@ -26,13 +34,24 @@ pip install -e ".[dev]"
 ## Usage
 
 ```bash
-python -m chess_ai                                # two players
-python -m chess_ai --vs-AI                        # play White against the computer
-python -m chess_ai --vs-AI --depth 4              # stronger, slower computer
-python -m chess_ai --vs-AI --algorithm minimax    # search without pruning
+python -m chess_ai                                   # menu with every option
+python -m chess_ai --view 2d                         # skip the menu: 2d, 3d or search
+python -m chess_ai --view 3d --two-players           # play against another person
+python -m chess_ai --view search --depth 4           # stronger, slower computer
+python -m chess_ai --view 2d --algorithm minimax     # search without pruning
 ```
 
-Click a piece to see its moves, then click a highlighted square. When a pawn reaches the last rank, press `Q`, `R`, `B` or `N` to choose the new piece.
+Click a piece to see its moves, then click a highlighted square. The window is in Polish. All its texts are in `src/chess_ai/ui/texts.py`.
+
+| Control | Action |
+|---|---|
+| Drag, mouse wheel | Turn and zoom the 3D board |
+| `R` | Reset the 3D view |
+| `1`, `2`, `3` | Switch to 2D, 3D or the search view |
+| `Space` | Pause the search visualization |
+| `Backspace` | Take back a move |
+| `Q`, `R`, `B`, `N` | Choose the piece when a pawn is promoted |
+| `Esc` | Open the menu, the game can be resumed |
 
 ## How the computer chooses a move
 
@@ -41,6 +60,10 @@ Click a piece to see its moves, then click a highlighted square. When a pawn rea
 3. **Move ordering.** Captures of valuable pieces are searched first, which lets alpha-beta skip more branches.
 4. **Quiescence search.** At the end of the search, captures are played out before the position is scored, so the engine does not stop in the middle of an exchange.
 5. **Evaluation.** A position is scored by material plus a small bonus for central pieces. Faster checkmates score higher.
+
+### What the search view shows
+
+The engine reports how many positions it evaluated for each of its possible moves. The view adds them up by target square and replays them slowly, because the search itself usually takes a fraction of a second. High columns are moves that had to be analysed in depth. Low ones were refuted quickly by alpha-beta. The search runs in a separate thread, so the board can be turned in the meantime.
 
 ## Performance
 
@@ -80,16 +103,29 @@ Measured with Python 3.13. Times depend on the computer.
 
 ```text
 src/chess_ai/
-├── __main__.py          # command line options and main loop
+├── __main__.py          # command line options
+├── game.py              # turn, history and result, independent of the window
+├── notation.py          # algebraic notation of moves
 ├── engine/              # rules and search, independent of pygame
 │   ├── board.py         # move generation, check detection, make and undo
 │   ├── evaluation.py    # position score
-│   ├── search.py        # minimax and alpha-beta
+│   ├── search.py        # minimax, alpha-beta and search statistics
 │   ├── move.py
 │   ├── piece.py
 │   └── constants.py
-└── ui/                  # window, rendering and piece images
+└── ui/
+    ├── app.py           # window and main loop
+    ├── menu.py          # start screen
+    ├── match.py         # game screen: input, animations and computer moves
+    ├── board2d.py       # flat board
+    ├── board3d/         # camera, meshes, shaders and drawing with OpenGL
+    ├── playback.py      # search visualization
+    ├── worker.py        # search in a separate thread
+    ├── panel.py         # statistics and move list
+    ├── texts.py         # every text shown in the window
+    └── theme.py         # colors
 tests/
+tools/build_knight.py    # builds the 3D knight from the 2D image
 ```
 
 ## Tests
@@ -98,9 +134,13 @@ tests/
 python -m pytest
 ```
 
-The tests play random games and compare every set of legal moves with python-chess. They also check that undoing a move restores the board and that alpha-beta without quiescence search returns the same score as minimax.
+The tests play random games and compare every set of legal moves with python-chess. They also check that undoing a move restores the board and that alpha-beta without quiescence search returns the same score as minimax. The window is tested without a display: moves are clicked on the 2D and 3D boards. The 3D tests are skipped where OpenGL is missing.
 
 ## Known limitations
 
 - Draws by repetition, the fifty-move rule and insufficient material are not detected.
 - Beyond the chosen depth the computer looks only at captures, so it can miss quiet threats.
+
+## Credits
+
+Fonts: [Archivo](https://github.com/Omnibus-Type/Archivo) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), both under the SIL Open Font License.

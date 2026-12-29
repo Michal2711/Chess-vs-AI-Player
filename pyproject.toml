@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chess-ai"
-version = "0.1.0"
+version = "0.2.0"
 description = "Chess against another player or a minimax / alpha-beta engine"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["pygame"]
+dependencies = ["pygame>=2.1.3", "numpy", "moderngl>=5.8"]
 
 [project.optional-dependencies]
 dev = ["pytest", "chess"]
@@ -17,7 +17,7 @@ dev = ["pytest", "chess"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-"chess_ai.ui" = ["pieces/*.png"]
+"chess_ai.ui" = ["pieces/*.png", "fonts/*", "board3d/*.npz"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

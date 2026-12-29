@@ -1,22 +1,41 @@
+"""Fonts and piece images."""
+
+from __future__ import annotations
+
+from functools import cache
 from pathlib import Path
 
 import pygame
 
 from ..engine.constants import Color, PieceType
-from .constants import SQUARE_SIZE
 
-PIECES_DIR: Path = Path(__file__).parent / "pieces"
-
-PieceImages = dict[tuple[Color, PieceType], pygame.Surface]
+UI_DIR: Path = Path(__file__).parent
 
 
-def load_piece_images() -> PieceImages:
-    """Load every piece image, scaled to one board square."""
-    images: PieceImages = {}
-    for color in Color:
-        for kind in PieceType:
-            image = pygame.image.load(PIECES_DIR / f"{color.value}_{kind.value}.png")
-            images[color, kind] = pygame.transform.scale(
-                image, (SQUARE_SIZE, SQUARE_SIZE)
-            )
-    return images
+@cache
+def _font(name: str, size: int) -> pygame.font.Font:
+    return pygame.font.Font(UI_DIR / "fonts" / f"{name}.ttf", size)
+
+
+def regular(size: int) -> pygame.font.Font:
+    return _font("Archivo-Regular", size)
+
+
+def semibold(size: int) -> pygame.font.Font:
+    return _font("Archivo-SemiBold", size)
+
+
+def display(size: int) -> pygame.font.Font:
+    return _font("Archivo-ExpandedBold", size)
+
+
+def mono(size: int) -> pygame.font.Font:
+    return _font("JetBrainsMono-Regular", size)
+
+
+@cache
+def piece_image(color: Color, kind: PieceType, size: int) -> pygame.Surface:
+    """Return the image of a piece, scaled to a square of `size` pixels."""
+    path = UI_DIR / "pieces" / f"{color.value}_{kind.value}.png"
+    image = pygame.image.load(path).convert_alpha()
+    return pygame.transform.smoothscale(image, (size, size))
