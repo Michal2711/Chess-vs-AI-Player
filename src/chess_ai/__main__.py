@@ -23,7 +23,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--algorithm",
         choices=ALGORITHMS,
-        default="minimax",
+        default="alphabeta",
         help="search algorithm used by the computer (default: %(default)s)",
     )
     return parser.parse_args()

@@ -7,8 +7,8 @@ import random
 from typing import Callable
 
 from .board import Board
-from .constants import Color
-from .evaluation import evaluate
+from .constants import Color, PieceType
+from .evaluation import PIECE_VALUES, evaluate
 from .move import Move
 
 SearchResult = tuple[float, Move | None]
@@ -25,6 +25,17 @@ def _final_score(board: Board, side: Color, depth: int) -> float:
         return 0.0
     score = MATE_SCORE + depth
     return -score if side is Color.WHITE else score
+
+
+def _move_priority(move: Move) -> int:
+    """Rank promising moves first, so alpha-beta can skip more branches."""
+    priority = 0
+    if move.captured is not None:
+        gain = 10 * PIECE_VALUES[move.captured.kind]
+        priority += gain - PIECE_VALUES[move.piece.kind]
+    if move.piece.kind is PieceType.PAWN and move.row in (0, 7):
+        priority += PIECE_VALUES[move.promotion]
+    return priority
 
 
 def minimax(board: Board, depth: int, side: Color) -> SearchResult:
@@ -63,7 +74,7 @@ def alphabeta(
         return _final_score(board, side, depth), None
 
     best_move = None
-    for move in moves:
+    for move in sorted(moves, key=_move_priority, reverse=True):
         undo = board.make(move)
         score, _ = alphabeta(board, depth - 1, side.opponent, alpha, beta)
         board.undo(undo)
