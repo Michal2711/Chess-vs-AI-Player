@@ -7,8 +7,7 @@ from .engine.search import ALGORITHMS
 from .ui.constants import FPS, HEIGHT, SQUARE_SIZE, WIDTH
 from .ui.game import Game
 
-SEARCH_DEPTH: int = 3
-AI_DELAY_MS: int = 1000
+DEFAULT_DEPTH: int = 3
 RESULT_DELAY_MS: int = 5000
 
 
@@ -26,8 +25,14 @@ def parse_args() -> argparse.Namespace:
         default="alphabeta",
         help="search algorithm used by the computer (default: %(default)s)",
     )
+    parser.add_argument(
+        "--depth",
+        type=int,
+        choices=range(1, 6),
+        default=DEFAULT_DEPTH,
+        help="number of half-moves the computer looks ahead (default: %(default)s)",
+    )
     return parser.parse_args()
-
 
 def main() -> None:
     args = parse_args()
@@ -43,8 +48,7 @@ def main() -> None:
         clock.tick(FPS)
 
         if args.vs_ai and game.turn is Color.BLACK:
-            pygame.time.delay(AI_DELAY_MS)
-            _, move = search(game.board, SEARCH_DEPTH, Color.BLACK)
+            _, move = search(game.board, args.depth, Color.BLACK)
             game.ai_move(move)
 
         for event in pygame.event.get():
