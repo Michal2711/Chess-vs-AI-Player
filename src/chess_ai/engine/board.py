@@ -119,6 +119,16 @@ class Board:
                 moves += [Move(piece, row, col, captured, kind) for kind in kinds]
         return moves
 
+    def legal_captures(self, color: Color) -> list[Move]:
+        """Return the legal captures of `color`, promoting pawns to queens."""
+        return [
+            Move(piece, row, col, captured)
+            for piece in self.get_pieces(color)
+            for (row, col), captured in self._pseudo_legal_moves(piece).items()
+            if captured is not None
+            and self._is_king_safe_after(piece, (row, col), captured)
+        ]
+
     def make(self, move: Move) -> Undo:
         """Play a move and return the data needed to take it back."""
         piece = move.piece

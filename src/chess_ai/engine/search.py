@@ -38,6 +38,33 @@ def _move_priority(move: Move) -> int:
     return priority
 
 
+def _quiescence(board: Board, side: Color, alpha: float, beta: float) -> float:
+    """Play out captures, so a position is not scored in the middle of an exchange.
+
+    A side may also stop capturing and keep the current score.
+    """
+    score = evaluate(board)
+    if side is Color.WHITE:
+        alpha = max(alpha, score)
+    else:
+        beta = min(beta, score)
+    if alpha >= beta:
+        return alpha if side is Color.WHITE else beta
+
+    captures = board.legal_captures(side)
+    for move in sorted(captures, key=_move_priority, reverse=True):
+        undo = board.make(move)
+        score = _quiescence(board, side.opponent, alpha, beta)
+        board.undo(undo)
+        if side is Color.WHITE:
+            alpha = max(alpha, score)
+        else:
+            beta = min(beta, score)
+        if alpha >= beta:
+            break
+    return alpha if side is Color.WHITE else beta
+
+
 def minimax(board: Board, depth: int, side: Color) -> SearchResult:
     """Return the best score and the best move for `side`."""
     if depth == 0:
@@ -64,9 +91,15 @@ def alphabeta(
     side: Color,
     alpha: float = -math.inf,
     beta: float = math.inf,
+    quiescence: bool = True,
 ) -> SearchResult:
-    """Return the same score as `minimax`, skipping branches that cannot matter."""
+    """Return the best score and move, skipping branches that cannot matter.
+
+    Without quiescence search the score is the same as in `minimax`.
+    """
     if depth == 0:
+        if quiescence:
+            return _quiescence(board, side, alpha, beta), None
         return evaluate(board), None
 
     moves = board.legal_moves(side)
@@ -76,7 +109,7 @@ def alphabeta(
     best_move = None
     for move in sorted(moves, key=_move_priority, reverse=True):
         undo = board.make(move)
-        score, _ = alphabeta(board, depth - 1, side.opponent, alpha, beta)
+        score, _ = alphabeta(board, depth - 1, side.opponent, alpha, beta, quiescence)
         board.undo(undo)
         if side is Color.WHITE and score > alpha:
             alpha, best_move = score, move

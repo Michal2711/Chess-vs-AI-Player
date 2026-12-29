@@ -50,7 +50,8 @@ def test_alphabeta_matches_minimax(seed: int) -> None:
     for _ in range(12):
         board.make(rng.choice(board.legal_moves(color)))
         color = color.opponent
-    assert alphabeta(board, 2, color)[0] == minimax(board, 2, color)[0]
+    score, _ = alphabeta(board, 2, color, quiescence=False)
+    assert score == minimax(board, 2, color)[0]
 
 
 @pytest.mark.parametrize("search", [minimax, alphabeta])
@@ -61,6 +62,13 @@ def test_finds_mate_in_one(search) -> None:
     assert score <= -MATE_SCORE
     board.make(move)
     assert board.is_checkmate(Color.BLACK)
+
+
+def test_does_not_trade_queen_for_pawn() -> None:
+    board = Board()
+    play(board, "e2e4 e7e5 d1h5 b8c6")
+    _, move = alphabeta(board, 1, Color.WHITE)
+    assert move.captured is None
 
 
 def test_captures_undefended_queen() -> None:
