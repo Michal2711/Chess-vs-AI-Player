@@ -47,6 +47,7 @@ class Board:
         self.white_kingside_castling = True
         self.black_queenside_castling = True
         self.black_kingside_castling = True
+        self.en_passant_target: Square | None = None
         self.check = False
 
     @staticmethod
@@ -93,6 +94,9 @@ class Board:
 
         if piece.kind is PieceType.KING and abs(piece.col - col) > 1:
             self._move_castling_rook(row, col)
+        self.en_passant_target = None
+        if piece.kind is PieceType.PAWN and abs(row - piece.row) == 2:
+            self.en_passant_target = ((row + piece.row) // 2, col)
         piece.move(row, col)
 
         if self.is_promotion(piece, row):
@@ -268,6 +272,8 @@ class Board:
         for target_col in (col + 1, col - 1):
             if self._is_on_board(row + forward, target_col):
                 target = self.squares[row + forward][target_col]
+                if (row + forward, target_col) == self.en_passant_target:
+                    target = self.squares[row][target_col]
                 if target is not None and target.color is not piece.color:
                     moves[(row + forward, target_col)] = target
         return moves
