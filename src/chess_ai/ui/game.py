@@ -48,6 +48,7 @@ class Game:
     def ai_move(self, board: Board) -> None:
         """Replace the board with the position chosen by the engine."""
         self.board = board
+        self._update_status()
         self._change_turn()
 
     def _move_selected(self, row: int, col: int) -> bool:
