@@ -101,15 +101,21 @@ class Board:
                 boards.append(board)
         return boards
 
+    def _holds(self, row: int, col: int, color: Color, kind: PieceType) -> bool:
+        piece = self.squares[row][col]
+        return piece is not None and piece.color is color and piece.kind is kind
+
     def _update_castling_rights(self) -> None:
         """Drop castling rights once a king or rook has left its square."""
-        if self.squares[0][0] is None or self.squares[0][4] is None:
+        black_king = self._holds(0, 4, Color.BLACK, PieceType.KING)
+        white_king = self._holds(7, 4, Color.WHITE, PieceType.KING)
+        if not (black_king and self._holds(0, 0, Color.BLACK, PieceType.ROOK)):
             self.black_queenside_castling = False
-        if self.squares[0][7] is None or self.squares[0][4] is None:
+        if not (black_king and self._holds(0, 7, Color.BLACK, PieceType.ROOK)):
             self.black_kingside_castling = False
-        if self.squares[7][0] is None or self.squares[7][4] is None:
+        if not (white_king and self._holds(7, 0, Color.WHITE, PieceType.ROOK)):
             self.white_queenside_castling = False
-        if self.squares[7][7] is None or self.squares[7][4] is None:
+        if not (white_king and self._holds(7, 7, Color.WHITE, PieceType.ROOK)):
             self.white_kingside_castling = False
 
     def _move_castling_rook(self, row: int, king_col: int) -> None:
@@ -284,17 +290,15 @@ class Board:
             home_row = 0
             queenside = self.black_queenside_castling
             kingside = self.black_kingside_castling
-        if king.row != home_row:
+        if not (queenside or kingside) or self.gives_check(king.color.opponent):
             return {}
 
         moves: Moves = {}
         rank = self.squares[home_row]
-        if queenside and rank[1:4] == [None] * 3 and self._is_rook(rank[0]):
-            moves[(home_row, 2)] = None
-        if kingside and rank[5:7] == [None] * 2 and self._is_rook(rank[7]):
-            moves[(home_row, 6)] = None
+        if queenside and rank[1:4] == [None] * 3:
+            if self._is_king_safe_after(king, (home_row, 3), None):
+                moves[(home_row, 2)] = None
+        if kingside and rank[5:7] == [None] * 2:
+            if self._is_king_safe_after(king, (home_row, 5), None):
+                moves[(home_row, 6)] = None
         return moves
-
-    @staticmethod
-    def _is_rook(piece: Piece | None) -> bool:
-        return piece is not None and piece.kind is PieceType.ROOK
