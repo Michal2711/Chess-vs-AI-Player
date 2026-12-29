@@ -44,8 +44,8 @@ def main() -> None:
 
         if args.vs_ai and game.turn is Color.BLACK:
             pygame.time.delay(AI_DELAY_MS)
-            _, board = search(game.board, SEARCH_DEPTH, Color.BLACK)
-            game.ai_move(board)
+            _, move = search(game.board, SEARCH_DEPTH, Color.BLACK)
+            game.ai_move(move)
 
         for event in pygame.event.get():
             if event.type == pygame.QUIT:

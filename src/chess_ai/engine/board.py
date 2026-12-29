@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-from copy import deepcopy
-
 from .constants import COLS, ROWS, Color, PieceType
+from .move import Move, Undo
 from .piece import Piece
 
 Square = tuple[int, int]
@@ -103,20 +102,56 @@ class Board:
     def remove(self, piece: Piece) -> None:
         self.squares[piece.row][piece.col] = None
 
-    def successors(self, color: Color) -> list[Board]:
-        """Return a copy of the board for every move available to `color`."""
-        boards = []
+    def legal_moves(self, color: Color) -> list[Move]:
+        """Return every legal move of `color`, one per promotion choice."""
+        moves = []
         for piece in self.get_pieces(color):
             for (row, col), captured in self.get_valid_moves(piece).items():
                 is_promotion = self.is_promotion(piece, row)
                 kinds = PROMOTION_CHOICES if is_promotion else PROMOTION_CHOICES[:1]
-                for kind in kinds:
-                    board = deepcopy(self)
-                    if captured is not None:
-                        board.remove(captured)
-                    board.move(board.get_piece(piece.row, piece.col), row, col, kind)
-                    boards.append(board)
-        return boards
+                moves += [Move(piece, row, col, captured, kind) for kind in kinds]
+        return moves
+
+    def make(self, move: Move) -> Undo:
+        """Play a move and return the data needed to take it back."""
+        piece = move.piece
+        undo = Undo(
+            move,
+            piece.row,
+            piece.col,
+            piece.kind,
+            (
+                self.white_queenside_castling,
+                self.white_kingside_castling,
+                self.black_queenside_castling,
+                self.black_kingside_castling,
+            ),
+            self.en_passant_target,
+        )
+        if move.captured is not None:
+            self.remove(move.captured)
+        self.move(piece, move.row, move.col, move.promotion)
+        return undo
+
+    def undo(self, undo: Undo) -> None:
+        """Take back the last move played with `make`."""
+        move, piece = undo.move, undo.move.piece
+        if undo.kind is PieceType.KING and abs(undo.col - move.col) > 1:
+            self._undo_castling_rook(move.row, move.col)
+        self.squares[move.row][move.col] = None
+        self.squares[undo.row][undo.col] = piece
+        piece.move(undo.row, undo.col)
+        piece.kind = undo.kind
+        if move.captured is not None:
+            self.squares[move.captured.row][move.captured.col] = move.captured
+
+        (
+            self.white_queenside_castling,
+            self.white_kingside_castling,
+            self.black_queenside_castling,
+            self.black_kingside_castling,
+        ) = undo.castling_rights
+        self.en_passant_target = undo.en_passant_target
 
     def _holds(self, row: int, col: int, color: Color, kind: PieceType) -> bool:
         piece = self.squares[row][col]
@@ -137,10 +172,17 @@ class Board:
 
     def _move_castling_rook(self, row: int, king_col: int) -> None:
         old_col, new_col = (0, 3) if king_col == 2 else (7, 5)
-        rook = self.squares[row][old_col]
-        self.squares[row][old_col] = None
-        self.squares[row][new_col] = rook
-        rook.move(row, new_col)
+        self._move_rook(row, old_col, new_col)
+
+    def _undo_castling_rook(self, row: int, king_col: int) -> None:
+        old_col, new_col = (0, 3) if king_col == 2 else (7, 5)
+        self._move_rook(row, new_col, old_col)
+
+    def _move_rook(self, row: int, from_col: int, to_col: int) -> None:
+        rook = self.squares[row][from_col]
+        self.squares[row][from_col] = None
+        self.squares[row][to_col] = rook
+        rook.move(row, to_col)
 
     # --- Check, checkmate and stalemate ---
 

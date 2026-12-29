@@ -2,6 +2,7 @@ import pygame
 
 from ..engine.board import Board, Moves
 from ..engine.constants import Color, PieceType
+from ..engine.move import Move
 from ..engine.piece import Piece
 from .renderer import Renderer
 
@@ -46,9 +47,9 @@ class Game:
             self.selected = piece
             self.valid_moves = self.board.get_valid_moves(piece)
 
-    def ai_move(self, board: Board) -> None:
-        """Replace the board with the position chosen by the engine."""
-        self.board = board
+    def ai_move(self, move: Move) -> None:
+        """Play the move chosen by the engine."""
+        self.board.make(move)
         self._update_status()
         self._change_turn()
 
